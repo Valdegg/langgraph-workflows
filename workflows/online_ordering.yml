@@ -1,0 +1,80 @@
+workflow:
+  name: "Online Product Ordering"
+  description: "Workflow for ordering products online"
+  
+  state_fields:
+    - "customer_name"
+    - "email"
+    - "product"
+    - "quantity"
+    - "shipping_address"
+  
+  steps:
+    - id: "collect_customer_info"
+      type: "question"
+      description: "Identify the customer and get their contact information for order confirmation"
+      extract:
+        fields:
+          - name: "customer_name"
+            type: "string"
+          - name: "email"
+            type: "string"
+      next: "select_product"
+      
+    - id: "select_product"
+      type: "question"
+      description: "Determine which product the customer wants to purchase"
+      extract:
+        fields:
+          - name: "product"
+            type: "string"
+            valid_values: ["laptop", "phone", "tablet", "headphones"]
+      next: "collect_quantity"
+      
+    - id: "collect_quantity"
+      type: "question"
+      description: "Find out how many units of the product the customer wants to order"
+      extract:
+        fields:
+          - name: "quantity"
+            type: "integer"
+      next: "validate_quantity"
+      
+    - id: "validate_quantity"
+      type: "conditional"
+      condition:
+        field: "quantity"
+        operator: "greater_than"
+        value: 10
+      on_fail: "bulk_order_notice"
+      on_success: "collect_shipping_address"
+      
+    - id: "bulk_order_notice"
+      type: "response"
+      message: "For bulk orders (more than 10 units), please contact our sales team at sales@example.com for special pricing. Let's proceed with a smaller quantity for now."
+      clear_fields: ["quantity"]
+      next: "collect_quantity"
+      
+    - id: "collect_shipping_address"
+      type: "question"
+      description: "Get the customer's shipping address to deliver the order"
+      extract:
+        fields:
+          - name: "shipping_address"
+            type: "string"
+      next: "place_order"
+      
+    - id: "place_order"
+      type: "tool"
+      tool_name: "place_order"
+      tool_params:
+        customer_name: "{customer_name}"
+        email: "{email}"
+        product: "{product}"
+        quantity: "{quantity}"
+        shipping_address: "{shipping_address}"
+      next: "end"
+      
+    - id: "end"
+      type: "final"
+

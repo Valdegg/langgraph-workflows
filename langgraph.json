@@ -1,0 +1,11 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "orchestrator": "./graph.py:graph",
+    "appointment_booking": "./graph.py:appointment_graph",
+    "online_ordering": "./graph.py:ordering_graph",
+    "tech_support": "./graph.py:support_graph"
+  },
+  "env": ".env"
+}
+

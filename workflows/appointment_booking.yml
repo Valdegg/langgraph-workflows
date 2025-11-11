@@ -1,0 +1,76 @@
+workflow:
+  name: "Appointment Booking Workflow"
+  description: "Workflow for booking appointments with validation"
+  
+  # State fields that will be collected
+  state_fields:
+    - name
+    - age
+    - appointment_type
+    - datetime
+  
+  steps:
+    - id: "collect_name_age"
+      type: "question"
+      description: "Collect patient identification information to create the appointment"
+      extract:
+        fields:
+          - name: "name"
+            type: "string"
+          - name: "age"
+            type: "integer"
+      next: "collect_appointment_type"
+      
+    - id: "collect_appointment_type"
+      type: "question"
+      description: "Determine if this is a children's or adult's appointment based on patient needs"
+      extract:
+        fields:
+          - name: "appointment_type"
+            type: "string"
+            valid_values: ["children's", "adult's"]
+      next: "validate_age"
+      
+    - id: "validate_age"
+      type: "conditional"
+      condition:
+        field: "appointment_type"
+        operator: "equals"
+        value: "adult's"
+        and:
+          field: "age"
+          operator: "less_than"
+          value: 18
+      on_fail: "reject_appointment"
+      on_success: "collect_datetime"
+      
+    - id: "reject_appointment"
+      type: "response"
+      message: "Sorry, adult appointments are only available for patients 18 years or older. Please book a children's appointment instead."
+      clear_fields: ["appointment_type"]
+      next: "collect_appointment_type"
+      
+    - id: "collect_datetime"
+      type: "question"
+      description: "Schedule the appointment by getting the patient's preferred date and time"
+      extract:
+        fields:
+          - name: "datetime"
+            type: "string"
+            format: "YYYY-MM-DD HH:MM"
+      next: "book_appointment"
+      
+    - id: "book_appointment"
+      type: "tool"
+      tool_name: "book_appointment"
+      tool_params:
+        name: "{name}"
+        age: "{age}"
+        appointment_type: "{appointment_type}"
+        datetime_str: "{datetime}"
+      next: "end"
+      
+    - id: "end"
+      type: "final"
+      message: "Thank you! Your appointment has been booked successfully."
+

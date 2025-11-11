@@ -1,0 +1,125 @@
+workflow:
+  name: "Technical Support Ticket System"
+  description: "Workflow for troubleshooting technical issues and creating support tickets"
+  
+  state_fields:
+    - "customer_name"
+    - "email"
+    - "device_type"
+    - "issue_description"
+    - "basic_troubleshooting_done"
+    - "urgency_level"
+    - "has_premium_support"
+  
+  steps:
+    - id: "collect_customer_info"
+      type: "question"
+      description: "Identify the customer and get their contact information for ticket tracking"
+      extract:
+        fields:
+          - name: "customer_name"
+            type: "string"
+          - name: "email"
+            type: "string"
+      next: "select_device"
+      
+    - id: "select_device"
+      type: "question"
+      description: "Identify which device type is experiencing problems"
+      extract:
+        fields:
+          - name: "device_type"
+            type: "string"
+            valid_values: ["laptop", "desktop", "mobile", "tablet"]
+      next: "describe_issue"
+      
+    - id: "describe_issue"
+      type: "question"
+      description: "Understand what problem or issue the customer is experiencing with their device"
+      extract:
+        fields:
+          - name: "issue_description"
+            type: "string"
+      next: "check_basic_troubleshooting"
+      
+    - id: "check_basic_troubleshooting"
+      type: "question"
+      description: "Verify if the customer has already tried basic troubleshooting steps (restart and updates)"
+      extract:
+        fields:
+          - name: "basic_troubleshooting_done"
+            type: "string"
+      next: "validate_troubleshooting"
+      
+    - id: "validate_troubleshooting"
+      type: "conditional"
+      condition:
+        field: "basic_troubleshooting_done"
+        operator: "equals"
+        value: "no"
+      on_fail: "suggest_basic_troubleshooting"
+      on_success: "assess_urgency"
+      
+    - id: "suggest_basic_troubleshooting"
+      type: "response"
+      message: "Please try restarting your device and checking for any available system updates. This resolves many common issues. Once you've done this, let us know if the problem persists."
+      clear_fields: ["basic_troubleshooting_done"]
+      next: "check_basic_troubleshooting"
+      
+    - id: "assess_urgency"
+      type: "question"
+      description: "Determine how urgent the issue is to prioritize the support ticket (low, medium, or high)"
+      extract:
+        fields:
+          - name: "urgency_level"
+            type: "string"
+      next: "check_premium_eligibility"
+      
+    - id: "check_premium_eligibility"
+      type: "conditional"
+      condition:
+        field: "urgency_level"
+        operator: "equals"
+        value: "high"
+      on_fail: "check_premium_status"
+      on_success: "create_ticket"
+      
+    - id: "check_premium_status"
+      type: "question"
+      description: "Check if the customer has a Premium Support subscription (required for high-priority tickets)"
+      extract:
+        fields:
+          - name: "has_premium_support"
+            type: "string"
+      next: "validate_premium"
+      
+    - id: "validate_premium"
+      type: "conditional"
+      condition:
+        field: "has_premium_support"
+        operator: "equals"
+        value: "no"
+      on_fail: "downgrade_urgency"
+      on_success: "create_ticket"
+      
+    - id: "downgrade_urgency"
+      type: "response"
+      message: "Without Premium Support, high-priority tickets are not available. We'll create a medium-priority ticket for you instead. To upgrade to Premium Support for faster response times, visit our website."
+      clear_fields: ["urgency_level", "has_premium_support"]
+      next: "assess_urgency"
+      
+    - id: "create_ticket"
+      type: "tool"
+      tool_name: "create_support_ticket"
+      tool_params:
+        customer_name: "{customer_name}"
+        email: "{email}"
+        device_type: "{device_type}"
+        issue_description: "{issue_description}"
+        urgency_level: "{urgency_level}"
+        has_premium: "{has_premium_support}"
+      next: "end"
+      
+    - id: "end"
+      type: "final"
+
